@@ -1,0 +1,70 @@
+stages:
+  load_data:
+    cmd: python SRC/01_load_data.py
+    deps:
+      - Data/crop_yield_processed.csv
+      - SRC/01_load_data.py
+    params:
+      - data.source
+    outs:
+      - Data/raw_data.csv
+
+  preprocess:
+    cmd: python SRC/02_preprocess.py
+    deps:
+      - Data/raw_data.csv
+      - SRC/02_preprocess.py
+    params:
+      - data.test_size
+      - data.random_state
+      - preprocessing.scaling_method
+    outs:
+      - Data/Train/X_train.csv
+      - Data/Test/X_test.csv
+      - Data/Train/y_train.csv
+      - Data/Test/y_test.csv
+      - Models/scaler.pkl
+
+  train:
+    cmd: python SRC/03_train.py
+    deps:
+      - Data/Train/X_train.csv
+      - Data/Train/y_train.csv
+      - SRC/03_train.py
+    params:
+      - training
+    outs:
+      - Models/linear_regression.pkl
+      - Models/ridge.pkl
+      - Models/random_forest.pkl
+      - Models/gradient_boosting.pkl
+
+  evaluate:
+    cmd: python SRC/04_evaluate.py
+    deps:
+      - Data/Test/X_test.csv
+      - Data/Test/y_test.csv
+      - Models/linear_regression.pkl
+      - Models/ridge.pkl
+      - Models/random_forest.pkl
+      - Models/gradient_boosting.pkl
+      - SRC/04_evaluate.py
+    metrics:
+      - Reports/model_metrics.json:
+          cache: false
+    outs:
+      - Reports/performance.csv
+      - Reports/performance_plots.png
+
+  select_best_model:
+    cmd: python SRC/05_select_best_model.py
+    deps:
+      - Reports/performance.csv
+      - Models/linear_regression.pkl
+      - Models/ridge.pkl
+      - Models/random_forest.pkl
+      - Models/gradient_boosting.pkl
+      - SRC/05_select_best_model.py
+    outs:
+      - Models/best_model.pkl
+      - Reports/MODEL_CARD.txt
